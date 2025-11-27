@@ -1,0 +1,142 @@
+openapi: 3.0.0
+info:
+  title: 金十快讯获取API - 功能提案
+  description: |
+    从金十平台获取市场快讯和商品外汇快讯的统一接口
+    
+    功能概述：
+    - 获取实时市场快讯
+    - 获取外汇快讯数据
+    - 统一输出为markdown格式
+  version: 1.0.0
+  contact:
+    name: Linus Torvalds
+    email: linus@kernel.org
+
+servers:
+  - url: https://api.jin10.com/v1
+    description: 金十API服务器
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /flash/market:
+    get:
+      summary: 获取市场快讯
+      description: 获取当前市场的重要快讯信息
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+          description: 返回快讯数量限制
+      responses:
+        '200':
+          description: 市场快讯数据
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlashNews'
+        '401':
+          description: API密钥无效
+        '429':
+          description: 请求频率超限
+
+  /flash/forex:
+    get:
+      summary: 获取外汇快讯
+      description: 获取外汇市场的重要快讯信息
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+          description: 返回快讯数量限制
+      responses:
+        '200':
+          description: 外汇快讯数据
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlashNews'
+
+  /flash/export:
+    get:
+      summary: 导出快讯为Markdown文档
+      description: 将市场快讯和外汇快讯整合导出为markdown格式文档
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+            default: today
+          description: 文档日期，格式：YYYY-MM-DD
+      responses:
+        '200':
+          description: Markdown文档内容
+          content:
+            text/markdown:
+              schema:
+                type: string
+              example: |
+                # 金十快讯 - 2025-11-27
+                
+                ## 市场快讯
+                - [快讯标题]
+                  - 内容摘要
+                  - 时间: 2025-11-27 10:30:00
+                
+                ## 外汇快讯
+                - [外汇快讯标题]
+                  - 内容摘要
+                  - 时间: 2025-11-27 10:32:00
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Key
+
+  schemas:
+    FlashNews:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 快讯唯一标识
+        title:
+          type: string
+          description: 快讯标题
+        content:
+          type: string
+          description: 快讯内容
+        time:
+          type: string
+          format: date-time
+          description: 快讯发布时间
+        category:
+          type: string
+          enum: [market, forex, commodity]
+          description: 快讯分类
+        importance:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: 重要程度（1-5）
+
+tags:
+  - name: 快速快讯
+    description: 市场快讯相关接口
+  - name: 外汇快讯
+    description: 外汇快讯相关接口
+  - name: 数据导出
+    description: 数据格式化导出接口

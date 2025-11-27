@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  agenttrader:
+    build: .
+    container_name: agenttrader
+    ports:
+      - "8000:8000"
+    environment:
+      - JIN10_API_KEY=${JIN10_API_KEY:-h2apjTq8QD6UdYPTl0b4l}
+      - JIN10_BASE_URL=${JIN10_BASE_URL:-https://open.jin10.com}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/agenttrader.db}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - DEBUG=${DEBUG:-False}
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 可选：添加Nginx反向代理
+  nginx:
+    image: nginx:alpine
+    container_name: agenttrader-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - agenttrader
+    restart: unless-stopped
+    profiles:
+      - with-nginx

@@ -1,0 +1,445 @@
+openapi: 3.0.3
+
+info:
+  title: AgentTrader API
+  description: |
+    基于金十数据的市场快讯和外汇快讯API服务
+    
+    ## 功能特性
+    
+    - 📊 获取市场快讯 (股票、外汇、商品、加密货币)
+    - 💹 获取商品快讯 (黄金、原油、白银、铜等)
+    - 💵 获取外汇快讯 (主要货币对实时数据)
+    - 🔍 智能搜索快讯内容
+    - 📈 统计数据展示
+    
+    ## 认证方式
+    
+    API使用API Key认证，请将密钥放在请求头中：
+    
+    ```
+    Authorization: Bearer h2apjTq8QD6UdYPTl0b4l
+    ```
+    
+    ## 使用示例
+    
+    ```bash
+    # 获取市场快讯
+    curl -X GET "http://localhost:8000/news/market?limit=10" \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    
+    # 获取外汇快讯
+    curl -X GET "http://localhost:8000/news/forex?currency_pair=EURUSD" \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    ```
+    
+  version: 1.0.0
+  contact:
+    name: AgentTrader Team
+    email: support@agenttrader.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8000
+    description: 开发环境
+  - url: https://api.agenttrader.com
+    description: 生产环境
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /news/market:
+    get:
+      tags:
+        - 快讯管理
+      summary: 获取市场快讯
+      description: 获取股票、外汇、商品、加密货币等市场快讯
+      operationId: getMarketNews
+      parameters:
+        - name: market_type
+          in: query
+          description: 市场类型
+          required: false
+          schema:
+            type: string
+            enum: [stock, forex, commodity, crypto]
+            example: stock
+        - name: limit
+          in: query
+          description: 返回条数限制
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+            example: 20
+        - name: since
+          in: query
+          description: 起始时间 (ISO 8601格式)
+          required: false
+          schema:
+            type: string
+            format: date-time
+            example: "2023-12-01T00:00:00"
+      responses:
+        '200':
+          description: 成功返回市场快讯
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+              example:
+                success: true
+                data:
+                  - id: "12345"
+                    title: "美联储宣布降息25个基点"
+                    content: "美联储联邦公开市场委员会宣布将联邦基金利率下调25个基点至4.25%-4.5%区间。"
+                    timestamp: "2023-12-01T14:30:00"
+                    source: "jin10"
+                    importance: 5
+                    market_type: "stock"
+                    symbols: ["SPY", "QQQ"]
+                    impact: "high"
+                total: 1
+                message: "获取市场快讯成功"
+        '500':
+          description: 服务器内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /news/commodity:
+    get:
+      tags:
+        - 快讯管理
+      summary: 获取商品快讯
+      description: 获取黄金、原油、白银、铜等商品快讯
+      operationId: getCommodityNews
+      parameters:
+        - name: commodity_type
+          in: query
+          description: 商品类型
+          required: false
+          schema:
+            type: string
+            enum: [gold, oil, silver, copper, natural_gas]
+            example: gold
+        - name: limit
+          in: query
+          description: 返回条数限制
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: 成功返回商品快讯
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommodityNewsResponse'
+        '500':
+          description: 服务器内部错误
+
+  /news/forex:
+    get:
+      tags:
+        - 快讯管理
+      summary: 获取外汇快讯
+      description: 获取主要货币对的外汇快讯
+      operationId: getForexNews
+      parameters:
+        - name: currency_pair
+          in: query
+          description: 货币对代码
+          required: false
+          schema:
+            type: string
+            example: EURUSD
+            pattern: '^[A-Z]{6}$'
+        - name: limit
+          in: query
+          description: 返回条数限制
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: 成功返回外汇快讯
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForexNewsResponse'
+        '500':
+          description: 服务器内部错误
+
+  /news/search:
+    get:
+      tags:
+        - 快讯管理
+      summary: 搜索快讯
+      description: 根据关键词搜索快讯内容
+      operationId: searchNews
+      parameters:
+        - name: keyword
+          in: query
+          description: 搜索关键词
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+            example: "美联储"
+        - name: news_type
+          in: query
+          description: 快讯类型过滤
+          required: false
+          schema:
+            type: string
+            enum: [market, commodity, forex, policy]
+        - name: limit
+          in: query
+          description: 返回条数限制
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: 成功返回搜索结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+
+  /stats:
+    get:
+      tags:
+        - 系统管理
+      summary: 获取统计信息
+      description: 获取系统各类型快讯的统计信息
+      operationId: getStats
+      responses:
+        '200':
+          description: 成功返回统计信息
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      market_news_count:
+                        type: integer
+                        example: 1523
+                      commodity_news_count:
+                        type: integer
+                        example: 876
+                      forex_news_count:
+                        type: integer
+                        example: 2341
+                      last_updated:
+                        type: string
+                        format: date-time
+                        example: "2023-12-01T15:30:00"
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API Key
+      description: 金十API密钥认证
+
+  schemas:
+    BaseNews:
+      type: object
+      required:
+        - id
+        - title
+        - content
+        - timestamp
+        - source
+        - importance
+      properties:
+        id:
+          type: string
+          description: 快讯唯一标识符
+          example: "12345"
+        title:
+          type: string
+          description: 快讯标题
+          example: "美联储宣布降息25个基点"
+        content:
+          type: string
+          description: 快讯详细内容
+          example: "美联储联邦公开市场委员会宣布将联邦基金利率下调25个基点..."
+        timestamp:
+          type: string
+          format: date-time
+          description: 快讯发布时间
+          example: "2023-12-01T14:30:00"
+        source:
+          type: string
+          description: 数据来源
+          example: "jin10"
+        importance:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: 重要性级别 (1-5)
+          example: 5
+
+    MarketNews:
+      allOf:
+        - $ref: '#/components/schemas/BaseNews'
+        - type: object
+          required:
+            - market_type
+          properties:
+            market_type:
+              type: string
+              enum: [stock, forex, commodity, crypto]
+              description: 市场类型
+              example: "stock"
+            symbols:
+              type: array
+              items:
+                type: string
+              description: 相关交易标的
+              example: ["SPY", "QQQ"]
+            impact:
+              type: string
+              enum: [low, medium, high]
+              description: 市场影响程度
+              example: "high"
+
+    CommodityNews:
+      allOf:
+        - $ref: '#/components/schemas/BaseNews'
+        - type: object
+          required:
+            - commodity_type
+          properties:
+            commodity_type:
+              type: string
+              description: 商品类型
+              example: "gold"
+            price_change:
+              type: number
+              format: float
+              description: 价格变动金额
+              example: 12.50
+            price_change_pct:
+              type: number
+              format: float
+              description: 价格变动百分比
+              example: 0.85
+            volume:
+              type: integer
+              description: 成交量
+              example: 125000
+
+    ForexNews:
+      allOf:
+        - $ref: '#/components/schemas/BaseNews'
+        - type: object
+          required:
+            - currency_pair
+          properties:
+            currency_pair:
+              type: string
+              description: 货币对代码
+              example: "EURUSD"
+            exchange_rate:
+              type: number
+              format: float
+              description: 当前汇率
+              example: 1.0845
+            change_pct:
+              type: number
+              format: float
+              description: 涨跌幅百分比
+              example: 0.35
+            high:
+              type: number
+              format: float
+              description: 最高价
+              example: 1.0850
+            low:
+              type: number
+              format: float
+              description: 最低价
+              example: 1.0820
+
+    NewsResponse:
+      type: object
+      required:
+        - success
+        - total
+      properties:
+        success:
+          type: boolean
+          description: 请求是否成功
+          example: true
+        data:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/MarketNews'
+              - $ref: '#/components/schemas/CommodityNews'
+              - $ref: '#/components/schemas/ForexNews'
+          description: 快讯数据列表
+        message:
+          type: string
+          description: 响应消息
+          example: "获取市场快讯成功"
+        total:
+          type: integer
+          description: 总记录数
+          example: 100
+        timestamp:
+          type: string
+          format: date-time
+          description: 响应时间戳
+          example: "2023-12-01T15:30:00"
+
+    Error:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: 错误信息
+          example: "获取数据失败: API认证失败"
+        error_code:
+          type: string
+          description: 错误代码
+          example: "AUTH_ERROR"
+
+tags:
+  - name: 快讯管理
+    description: 快讯数据的获取和管理
+  - name: 系统管理
+    description: 系统状态和统计信息
